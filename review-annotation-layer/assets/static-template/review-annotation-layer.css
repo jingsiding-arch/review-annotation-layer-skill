@@ -1,0 +1,389 @@
+.review-toggle {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+  z-index: 10030;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #1f7be8;
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 12px 24px rgba(31, 123, 232, 0.26);
+  cursor: pointer;
+}
+
+body.review-open .review-toggle {
+  display: none;
+}
+
+.review-workspace {
+  min-height: 100vh;
+}
+
+body.review-open .review-workspace {
+  display: grid;
+  grid-template-columns: 378px minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  width: 100vw;
+  min-height: 100vh;
+}
+
+body.review-open .review-page {
+  min-width: 0;
+  min-height: 100vh;
+  overflow: auto;
+}
+
+.review-shell {
+  position: sticky;
+  left: 12px;
+  top: 12px;
+  z-index: 10020;
+  width: 354px;
+  height: calc(100vh - 24px);
+  margin: 12px;
+  display: none;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(203, 215, 232, 0.9);
+  border-radius: 20px;
+  box-shadow: 0 18px 42px rgba(31, 60, 110, 0.14);
+  overflow: hidden;
+}
+
+body.review-open .review-shell {
+  display: grid;
+}
+
+.review-head {
+  padding: 16px 16px 10px;
+  display: grid;
+  gap: 14px;
+}
+
+.review-screen-switcher {
+  display: grid;
+  gap: 6px;
+}
+
+.review-screen-switcher label {
+  color: #7d8da6;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.review-screen-switcher select {
+  height: 40px;
+  border: 1px solid #cfdced;
+  border-radius: 12px;
+  background: #fff;
+  color: #1d3357;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 800;
+}
+
+.review-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #1d3357;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.review-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-btn,
+.annotation-dialog button {
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(43, 134, 227, 0.24);
+  border-radius: 999px;
+  background: rgba(43, 134, 227, 0.08);
+  color: #2b86e3;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.review-btn.primary,
+.annotation-dialog button.primary {
+  border-color: #1f7be8;
+  background: #1f7be8;
+  color: #fff;
+}
+
+.review-btn.active,
+.review-btn.danger {
+  border-color: rgba(209, 67, 67, 0.28);
+  background: rgba(209, 67, 67, 0.08);
+  color: #d14343;
+}
+
+.review-hint {
+  margin: 0 16px 12px;
+  padding: 8px 10px;
+  border: 1px dashed rgba(43, 134, 227, 0.32);
+  border-radius: 12px;
+  background: rgba(43, 134, 227, 0.06);
+  color: #52657f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.note-list {
+  padding: 0 16px 16px;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.note-empty {
+  padding: 28px 16px;
+  border: 1px dashed #cfdced;
+  border-radius: 16px;
+  color: #8a99af;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.note-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 18px 16px 16px;
+  border: 1px solid rgba(209, 218, 233, 0.95);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(31, 60, 110, 0.04);
+  cursor: pointer;
+}
+
+.note-item.active {
+  border-color: #2b86e3;
+  background: rgba(43, 134, 227, 0.08);
+}
+
+.note-index {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #2b86e3;
+  color: #fff;
+  font-weight: 900;
+}
+
+.note-copy {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.note-heading {
+  color: #1d3357;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.note-text {
+  color: #42628e;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.note-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-tool {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(43, 134, 227, 0.1);
+  color: #2b86e3;
+  cursor: pointer;
+}
+
+.note-tool.delete {
+  background: rgba(209, 67, 67, 0.1);
+  color: #d14343;
+}
+
+.note-float-marker {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #2b86e3;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 8px 16px rgba(43, 134, 227, 0.28);
+}
+
+.review-foot {
+  padding: 12px 16px 16px;
+  border-top: 1px solid #e6ecf5;
+  color: #8a99af;
+  font-size: 12px;
+}
+
+.annotation-layer {
+  position: fixed;
+  left: 378px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 10005;
+  pointer-events: none;
+}
+
+body.annotation-mode .annotation-layer {
+  pointer-events: auto;
+  cursor: copy;
+}
+
+.annotation-hover,
+.annotation-selection,
+.annotation-drag {
+  position: fixed;
+  z-index: 10006;
+  border: 2px solid #2b86e3;
+  border-radius: 12px;
+  background: rgba(43, 134, 227, 0.1);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.86), 0 12px 28px rgba(43, 134, 227, 0.22);
+  pointer-events: none;
+}
+
+.annotation-hover::after {
+  content: "单击选中组件";
+  position: absolute;
+  left: 10px;
+  top: -32px;
+  height: 26px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #2b86e3;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.annotation-marker {
+  position: fixed;
+  z-index: 10007;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #1f7be8;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 8px 16px rgba(31, 123, 232, 0.28);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.annotation-dialog-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 10040;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 28, 48, 0.38);
+}
+
+.annotation-dialog-mask.show {
+  display: flex;
+}
+
+.annotation-dialog {
+  width: min(460px, calc(100vw - 40px));
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(16, 28, 48, 0.28);
+}
+
+.annotation-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  color: #1d3357;
+  font-weight: 900;
+}
+
+.annotation-dialog .close {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #7d8da6;
+  font-size: 20px;
+}
+
+.annotation-dialog-body {
+  display: grid;
+  gap: 8px;
+}
+
+.annotation-dialog input,
+.annotation-dialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cfdced;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #2e3f5f;
+  outline: none;
+}
+
+.annotation-dialog textarea {
+  min-height: 108px;
+  resize: vertical;
+}
+
+.annotation-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+}

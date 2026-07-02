@@ -1,0 +1,6 @@
+interface:
+  display_name: "Review Annotation Layer"
+  short_description: "Add reusable page review annotations."
+  default_prompt: "Use $review-annotation-layer to add a component-picking and drag-selection review annotation layer to my existing web page."
+policy:
+  allow_implicit_invocation: true
