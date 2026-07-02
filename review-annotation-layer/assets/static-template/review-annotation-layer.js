@@ -146,6 +146,7 @@
     let dragStart = null;
     let pendingRect = null;
     let pendingSelector = "";
+    let pendingSelectorText = "";
     let editingId = null;
 
     function loadNotes() {
@@ -179,6 +180,52 @@
     function rectFromElement(el) {
       const rect = el.getBoundingClientRect();
       return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+    }
+
+    function textSignature(el) {
+      return (el && el.textContent ? el.textContent : "").replace(/\s+/g, " ").trim().slice(0, 48);
+    }
+
+    function textSelector(el) {
+      if (!el || !el.matches("th, td, .ant-table-cell")) return "";
+      const text = textSignature(el);
+      if (!text) return "";
+      if (el.matches("th, th.ant-table-cell")) return `th::text(${text})`;
+      return `th, td, .ant-table-cell::text(${text})`;
+    }
+
+    function findByTextSelector(selector) {
+      const match = String(selector || "").match(/^(.*)::text\((.*)\)$/);
+      if (!match) return null;
+      const baseSelector = match[1];
+      const expectedText = match[2].trim();
+      return Array.from(document.querySelectorAll(baseSelector))
+        .find((el) => textSignature(el) === expectedText && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0) || null;
+    }
+
+    function inferHeaderText(note) {
+      if (note.selectorText) return note.selectorText;
+      const noteText = `${note.title || ""} ${note.text || ""}`;
+      return Array.from(document.querySelectorAll("th, th.ant-table-cell"))
+        .map(textSignature)
+        .filter((text, index, list) => text.length >= 2 && list.indexOf(text) === index)
+        .filter((text) => noteText.includes(text))
+        .sort((a, b) => b.length - a.length)[0] || "";
+    }
+
+    function resolveNoteElement(note) {
+      if (!note.selector) return null;
+      const inferredHeaderText = inferHeaderText(note);
+      if (inferredHeaderText && /table|thead|tbody|tr|th|td|ant-table-cell/.test(note.selector)) {
+        const header = findByTextSelector(`th, th.ant-table-cell::text(${inferredHeaderText})`);
+        if (header) return header;
+      }
+      const textTarget = findByTextSelector(note.selector);
+      if (textTarget) return textTarget;
+      const target = document.querySelector(note.selector);
+      if (target && target.getBoundingClientRect().width > 0 && target.getBoundingClientRect().height > 0) return target;
+      if (inferredHeaderText) return findByTextSelector(`th, td, .ant-table-cell::text(${inferredHeaderText})`);
+      return null;
     }
 
     function visibleAtPoint(el, x, y, tolerance) {
@@ -232,6 +279,8 @@
     }
 
     function cssPath(el) {
+      const semanticSelector = textSelector(el);
+      if (semanticSelector) return semanticSelector;
       if (el.id) return `#${CSS.escape(el.id)}`;
       const parts = [];
       let node = el;
@@ -254,15 +303,16 @@
 
     function noteRect(note) {
       if (note.type === "element" && note.selector) {
-        const el = document.querySelector(note.selector);
+        const el = resolveNoteElement(note);
         if (el) return rectFromElement(el);
       }
       return note.rect;
     }
 
-    function showDialog(rect, selector, id) {
+    function showDialog(rect, selector, id, selectorText) {
       pendingRect = rect;
       pendingSelector = selector || "";
+      pendingSelectorText = selectorText || "";
       editingId = id || null;
       dialogTitle.textContent = editingId ? "编辑备注" : "新增备注";
       const current = notes.find((note) => note.id === editingId);
@@ -276,6 +326,7 @@
       dialog.classList.remove("show");
       pendingRect = null;
       pendingSelector = "";
+      pendingSelectorText = "";
       editingId = null;
       titleInput.value = "";
       textInput.value = "";
@@ -354,6 +405,7 @@
           id: `note-${Date.now()}`,
           type: pendingSelector ? "element" : "region",
           selector: pendingSelector,
+          selectorText: pendingSelectorText,
           rect: pendingRect,
           title: title || `自定义标注 ${nextIndex}`,
           text,
@@ -410,7 +462,9 @@
         return;
       }
       const el = candidateAt(event.clientX, event.clientY);
-      if (el) showDialog(rectFromElement(el), cssPath(el));
+      if (el) {
+        showDialog(rectFromElement(el), cssPath(el), null, textSignature(el));
+      }
     });
 
     noteList.addEventListener("click", async (event) => {
@@ -421,7 +475,7 @@
       const note = notes.find((entry) => entry.id === id);
       if (!note) return;
       if (action === "edit") {
-        showDialog(noteRect(note), note.selector, id);
+        showDialog(noteRect(note), note.selector, id, note.selectorText);
         return;
       }
       if (action === "copy") {

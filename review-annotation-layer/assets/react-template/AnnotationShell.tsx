@@ -16,6 +16,7 @@ export interface AnnotationItem {
   body: string;
   highlight: AnnotationHighlight;
   targetSelector?: string;
+  targetSelectorText?: string;
   routeHash?: string;
   scopeId?: string;
   source?: "custom";
@@ -41,7 +42,7 @@ export const AnnotationShell: React.FC<{ iframeSrc: string; title?: string }> = 
   const [notes, setNotes] = useState<AnnotationItem[]>(loadNotes);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [annotationMode, setAnnotationMode] = useState(false);
-  const [draft, setDraft] = useState<Pick<AnnotationItem, "highlight" | "targetSelector"> | null>(null);
+  const [draft, setDraft] = useState<Pick<AnnotationItem, "highlight" | "targetSelector" | "targetSelectorText"> | null>(null);
 
   const activeNote = useMemo(() => notes.find((note) => note.id === activeId) ?? null, [activeId, notes]);
 
@@ -49,7 +50,11 @@ export const AnnotationShell: React.FC<{ iframeSrc: string; title?: string }> = 
     const handleMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.data?.type !== "review-custom-annotation-drawn") return;
       setAnnotationMode(false);
-      setDraft({ highlight: event.data.highlight, targetSelector: event.data.targetSelector });
+      setDraft({
+        highlight: event.data.highlight,
+        targetSelector: event.data.targetSelector,
+        targetSelectorText: event.data.targetSelectorText,
+      });
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
@@ -79,6 +84,7 @@ export const AnnotationShell: React.FC<{ iframeSrc: string; title?: string }> = 
       body: String(form.get("body") || "手动备注"),
       highlight: draft.highlight,
       targetSelector: draft.targetSelector,
+      targetSelectorText: draft.targetSelectorText,
       source: "custom",
     };
     const nextNotes = [...notes, next];
@@ -127,7 +133,7 @@ export const AnnotationShell: React.FC<{ iframeSrc: string; title?: string }> = 
                 <strong>{note.title}</strong>
                 <p>{note.body}</p>
                 <div className="ral-note-tools">
-                  <button type="button" title="编辑备注" onClick={(event) => { event.stopPropagation(); setDraft({ highlight: note.highlight, targetSelector: note.targetSelector }); locate(note); }}>✎</button>
+                  <button type="button" title="编辑备注" onClick={(event) => { event.stopPropagation(); setDraft({ highlight: note.highlight, targetSelector: note.targetSelector, targetSelectorText: note.targetSelectorText }); locate(note); }}>✎</button>
                   <button type="button" title="复制备注" onClick={(event) => { event.stopPropagation(); void copyNote(note); }}>⧉</button>
                   <button type="button" title="删除备注" className="is-danger" onClick={(event) => { event.stopPropagation(); deleteNote(note.id); }}>⌫</button>
                 </div>

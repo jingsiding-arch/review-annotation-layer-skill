@@ -29,6 +29,7 @@ export interface AnnotationItem {
   body: string;
   highlight: AnnotationHighlight;
   targetSelector?: string;
+  targetSelectorText?: string;
   coordinateMode?: "document";
   routeHash?: string;
   scopeId?: string;
@@ -36,6 +37,8 @@ export interface AnnotationItem {
   createdAt?: string;
 }
 ```
+
+For component-picked notes, treat `highlight` as a fallback only. Store a selector and, when possible, `targetSelectorText` from the clicked element. When rendering a note, resolve the live element and recompute the box from `getBoundingClientRect()` so the note follows browser zoom, responsive reflow, table scrolling, and fixed-column clones.
 
 ## Message Protocol
 
@@ -131,6 +134,8 @@ const PRECISE_SELECTOR = [
   ".ant-input-affix-wrapper",
 ].join(", ");
 ```
+
+When a picked element is a table header/cell, prefer a text selector such as `th.ant-table-cell::text(考勤结果)` or store `{ targetSelectorText: "考勤结果" }` in addition to a CSS path. `nth-of-type` selectors are fragile after column changes.
 
 Core picker:
 

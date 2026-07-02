@@ -32,6 +32,7 @@ Implement a reusable review/PRD annotation layer on top of an existing web page.
 3. Implement the core modules.
    - Shell: screen/page switcher, note list, create/edit/delete UI, persistence.
    - Overlay: hover candidate box, drag rectangle, selected highlight, resize/move custom boxes.
+   - Component anchoring: when a note is created by clicking a component, save both a selector and a text signature when available. On render, recalculate the current component rectangle from the DOM instead of replaying the original viewport coordinates.
    - Protocol: message types for `annotation-mode`, `note-select`, `custom-annotation-drawn`, `annotation-moved`, and `route-change`.
    - Storage: localStorage first; add API persistence only when the app has a backend or file-writing endpoint.
 
@@ -39,6 +40,7 @@ Implement a reusable review/PRD annotation layer on top of an existing web page.
    - Prefer the smallest precise component under the pointer: buttons, inputs, selects, date pickers, table cells, filter fields.
    - Scan all candidate elements containing the pointer, not only `elementFromPoint().closest(...)`; CSS grids often make the container receive the hit while child fields visually occupy the area.
    - Add tolerance for grid children so clicking near a filter edge still selects the single filter field.
+   - For tables, prefer stable text-based anchors for headers and cells, such as "考勤结果", over fragile `nth-of-type` selectors; if table columns are rearranged or fixed columns are cloned, locate by visible text first.
    - Fall back to larger containers only when no smaller candidate exists.
 
 5. Validate in the browser.
@@ -75,6 +77,7 @@ Add the CSS to the page head, add the JS before `</body>`, then call `setupRevie
 - In create mode, show an explicit hover preview box with text such as "单击选中组件"; do not rely on invisible click behavior.
 - The sidebar should look and behave like the classroom-attendance review panel: rounded 18-20px container, page switcher at the top, card notes with a blue circular index, edit/copy/delete icon buttons, and a small floating marker attached to each note card.
 - Always support both precise component picking and manual rectangle drawing.
+- For component-picked notes, display and markers must follow the live DOM element after browser zoom, viewport resize, responsive layout changes, table horizontal scroll, and column changes. Use saved coordinates only when no component anchor can be resolved.
 - Avoid adding permanent DOM attributes to business components unless the project already uses stable test ids or data attributes.
 - Do not let note selection mutate business state. If some annotations intentionally open a business modal, require an explicit annotation flag and semantic guard, such as a title/body matching the intended modal.
 
@@ -99,6 +102,8 @@ If shared review is required, add a small JSON endpoint or static embedded JSON 
 - Annotation shell opens the intended page.
 - Add-note mode displays a visible hover box.
 - Single filter fields, buttons, and table cells can be selected independently from their parent container.
+- Component-picked notes remain aligned after changing browser zoom or resizing the viewport.
+- Table column/header annotations still point to the same column after horizontal scrolling, fixed-column cloning, or column order changes.
 - Drag selection still works.
 - Clicking existing non-modal notes only highlights/scrolls; it does not open unrelated business modals.
 - Saved notes survive reload.

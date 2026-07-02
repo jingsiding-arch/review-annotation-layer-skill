@@ -26,6 +26,8 @@ const SELECTABLE_SELECTOR = [
 ].join(", ");
 
 const PRECISE_SELECTOR = "button,input,textarea,select,label,[role='button'],[role='combobox'],.ant-select-selector,.ant-picker,.ant-input,.ant-input-affix-wrapper";
+const TABLE_CELL_SELECTOR = "th.ant-table-cell, td.ant-table-cell";
+const TABLE_HEADER_SELECTOR = "th.ant-table-cell";
 
 const getScrollElement = () => document.querySelector<HTMLElement>(".content-area") ?? document.scrollingElement ?? document.documentElement;
 
@@ -52,6 +54,48 @@ const boxFromElement = (element: HTMLElement): Box => {
     width: Math.min(window.innerWidth, rect.width + pad * 2),
     height: Math.min(window.innerHeight, rect.height + pad * 2),
   };
+};
+
+const isVisibleTarget = (element: HTMLElement) => {
+  const rect = element.getBoundingClientRect();
+  const style = window.getComputedStyle(element);
+  return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+};
+
+const getTextSignature = (element: HTMLElement) => element.textContent?.replace(/\s+/g, " ").trim().slice(0, 48) || "";
+
+const resolveTextSelector = (selector: string) => {
+  const match = selector.match(/^(.*)::text\((.*)\)$/);
+  if (!match) return null;
+  const [, baseSelector, rawText] = match;
+  const expectedText = rawText.trim();
+  return Array.from(document.querySelectorAll<HTMLElement>(baseSelector))
+    .find((candidate) => getTextSignature(candidate) === expectedText && isVisibleTarget(candidate)) ?? null;
+};
+
+const inferHeaderText = (annotation: AnnotationItem) => {
+  if (annotation.targetSelectorText) return annotation.targetSelectorText;
+  const annotationText = `${annotation.title} ${annotation.body}`;
+  return Array.from(document.querySelectorAll<HTMLElement>(TABLE_HEADER_SELECTOR))
+    .map(getTextSignature)
+    .filter((text, index, list) => text.length >= 2 && list.indexOf(text) === index)
+    .filter((text) => annotationText.includes(text))
+    .sort((a, b) => b.length - a.length)[0] ?? "";
+};
+
+const resolveTarget = (annotation: AnnotationItem) => {
+  if (!annotation.targetSelector) return null;
+  const inferredHeaderText = inferHeaderText(annotation);
+  if (inferredHeaderText && /ant-table-cell|thead|tbody|table/.test(annotation.targetSelector)) {
+    const headerTarget = resolveTextSelector(`${TABLE_HEADER_SELECTOR}::text(${inferredHeaderText})`);
+    if (headerTarget) return headerTarget;
+  }
+  const textTarget = resolveTextSelector(annotation.targetSelector);
+  if (textTarget) return textTarget;
+  const target = document.querySelector<HTMLElement>(annotation.targetSelector);
+  if (target && isVisibleTarget(target)) return target;
+  if (inferredHeaderText) return resolveTextSelector(`${TABLE_CELL_SELECTOR}::text(${inferredHeaderText})`);
+  return null;
 };
 
 const getPickElementAtPoint = (clientX: number, clientY: number) => {
@@ -91,6 +135,13 @@ const getPickElementAtPoint = (clientX: number, clientY: number) => {
 };
 
 const getSelector = (element: HTMLElement) => {
+  if (element.matches(TABLE_CELL_SELECTOR)) {
+    const text = getTextSignature(element);
+    if (text) {
+      const selector = element.matches(TABLE_HEADER_SELECTOR) ? TABLE_HEADER_SELECTOR : TABLE_CELL_SELECTOR;
+      return `${selector}::text(${text})`;
+    }
+  }
   if (element.id) return `#${CSS.escape(element.id)}`;
   const parts: string[] = [];
   let current: HTMLElement | null = element;
@@ -130,7 +181,7 @@ export const ReviewOverlay: React.FC = () => {
   const selectedBox = useMemo(() => {
     if (!selected) return null;
     if (selected.targetSelector) {
-      const target = document.querySelector<HTMLElement>(selected.targetSelector);
+      const target = resolveTarget(selected);
       if (target) return boxFromElement(target);
     }
     const scrollElement = getScrollElement();
@@ -191,7 +242,13 @@ export const ReviewOverlay: React.FC = () => {
               }
             }
             if (finalBox.width >= 8 && finalBox.height >= 8) {
-              window.parent.postMessage({ type: "review-custom-annotation-drawn", scopeId: "default", highlight: getHighlight(finalBox), targetSelector }, window.location.origin);
+              window.parent.postMessage({
+                type: "review-custom-annotation-drawn",
+                scopeId: "default",
+                highlight: getHighlight(finalBox),
+                targetSelector,
+                targetSelectorText: picked ? getTextSignature(picked) : undefined,
+              }, window.location.origin);
             }
             setEnabled(false);
             setStart(null);
