@@ -38,6 +38,8 @@ Implement a reusable review/PRD annotation layer on top of an existing web page.
 
 4. Use robust picking behavior.
    - Prefer the smallest precise component under the pointer: buttons, inputs, selects, date pickers, table cells, filter fields.
+   - Separately model meaningful component containers such as stat cards, overview cards, task cards, student panels, summary panels, and business cards. These containers should be selectable as a whole even when they contain multiple buttons or small repeated items.
+   - Use a `containerFirstSelectors` list only for bounded cards/panels that reviewers naturally discuss as one unit. Do not put broad form sections, whole pages, filter panels, or generic layout wrappers into this priority list, or they will steal clicks from inputs and filters.
    - Scan all candidate elements containing the pointer, not only `elementFromPoint().closest(...)`; CSS grids often make the container receive the hit while child fields visually occupy the area.
    - Add tolerance for grid children so clicking near a filter edge still selects the single filter field.
    - For tables, prefer stable text-based anchors for headers and cells, such as "考勤结果", over fragile `nth-of-type` selectors; if table columns are rearranged or fixed columns are cloned, locate by visible text first.
@@ -102,6 +104,7 @@ If shared review is required, add a small JSON endpoint or static embedded JSON 
 - Annotation shell opens the intended page.
 - Add-note mode displays a visible hover box.
 - Single filter fields, buttons, and table cells can be selected independently from their parent container.
+- Whole stat/overview/task cards that contain many small clickable children can still be selected as one card.
 - Component-picked notes remain aligned after changing browser zoom or resizing the viewport.
 - Table column/header annotations still point to the same column after horizontal scrolling, fixed-column cloning, or column order changes.
 - Drag selection still works.

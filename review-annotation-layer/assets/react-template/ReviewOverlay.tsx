@@ -4,6 +4,23 @@ import "./annotationLayer.css";
 
 type Box = { left: number; top: number; width: number; height: number; label?: string };
 
+const COMPONENT_CONTAINER_SELECTOR = [
+  ".stat-card",
+  ".overview-card",
+  ".task-card",
+  ".student-panel",
+  ".summary-panel",
+  ".business-card",
+].join(", ");
+
+const CONTAINER_FIRST_SELECTOR = [
+  ".stat-card",
+  ".overview-card",
+  ".task-card",
+  ".student-panel",
+  ".summary-panel",
+].join(", ");
+
 const SELECTABLE_SELECTOR = [
   "button",
   "input",
@@ -23,6 +40,7 @@ const SELECTABLE_SELECTOR = [
   ".table-toolbar",
   "article",
   "section",
+  COMPONENT_CONTAINER_SELECTOR,
 ].join(", ");
 
 const PRECISE_SELECTOR = "button,input,textarea,select,label,[role='button'],[role='combobox'],.ant-select-selector,.ant-picker,.ant-input,.ant-input-affix-wrapper";
@@ -120,14 +138,35 @@ const getPickElementAtPoint = (clientX: number, clientY: number) => {
     const rect = candidate.getBoundingClientRect();
     return rect.width >= 8 && rect.height >= 8 && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
   });
-  const precise = candidates.filter((candidate) => candidate.matches(PRECISE_SELECTOR)).sort((a, b) => {
+  let current: HTMLElement | null = raw;
+  while (current && current !== document.body && current !== document.documentElement) {
+    if (current.matches(SELECTABLE_SELECTOR)) candidates.push(current);
+    current = current.parentElement;
+  }
+  const unique = Array.from(new Set(candidates));
+  const viewportArea = window.innerWidth * window.innerHeight;
+  const container = unique
+    .filter((candidate) => candidate.matches(CONTAINER_FIRST_SELECTOR))
+    .filter((candidate) => {
+      const rect = candidate.getBoundingClientRect();
+      const area = rect.width * rect.height;
+      return rect.width >= 32 && rect.height >= 32 && area < viewportArea * 0.55;
+    })
+    .sort((a, b) => {
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      return ra.width * ra.height - rb.width * rb.height;
+    })[0];
+  if (container) return container;
+
+  const precise = unique.filter((candidate) => candidate.matches(PRECISE_SELECTOR)).sort((a, b) => {
     const ra = a.getBoundingClientRect();
     const rb = b.getBoundingClientRect();
     return ra.width * ra.height - rb.width * rb.height;
   })[0];
   if (precise) return precise;
 
-  return candidates.sort((a, b) => {
+  return unique.sort((a, b) => {
     const ra = a.getBoundingClientRect();
     const rb = b.getBoundingClientRect();
     return ra.width * ra.height - rb.width * rb.height;
@@ -231,6 +270,7 @@ export const ReviewOverlay: React.FC = () => {
               height: Math.abs(event.clientY - start.y),
             };
             let targetSelector: string | undefined;
+            let targetSelectorText: string | undefined;
             let finalBox = box;
             if (box.width < 12 || box.height < 12) {
               event.currentTarget.style.pointerEvents = "none";
@@ -238,6 +278,7 @@ export const ReviewOverlay: React.FC = () => {
               event.currentTarget.style.pointerEvents = "";
               if (picked) {
                 targetSelector = getSelector(picked);
+                targetSelectorText = getTextSignature(picked);
                 finalBox = boxFromElement(picked);
               }
             }
@@ -247,7 +288,7 @@ export const ReviewOverlay: React.FC = () => {
                 scopeId: "default",
                 highlight: getHighlight(finalBox),
                 targetSelector,
-                targetSelectorText: picked ? getTextSignature(picked) : undefined,
+                targetSelectorText,
               }, window.location.origin);
             }
             setEnabled(false);

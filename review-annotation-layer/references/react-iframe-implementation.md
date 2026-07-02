@@ -87,14 +87,34 @@ const getHighlightFromViewportBox = (left: number, top: number, width: number, h
 
 Do not rely only on `elementFromPoint(...).closest(...)`. In many UI grids, the pointer may hit a grid container even though the user visually points at a child field.
 
-Use a two-stage strategy:
+Use a three-stage strategy:
 
 1. First search grid children near the pointer with tolerance.
-2. Then scan all selectable candidates containing the pointer and choose the smallest precise element.
+2. Then scan all selectable candidates containing the pointer and, when the pointer is inside a bounded reviewable card/panel, choose the smallest configured container-first element.
+3. Otherwise choose the smallest precise element.
+
+Keep container-first selectors narrow. Good examples are stat cards, overview cards, task cards, student panels, summary panels, and business cards. Avoid broad page regions, whole forms, filter panels, or generic wrappers because they will steal clicks from controls inside them.
 
 Recommended selectors:
 
 ```ts
+const COMPONENT_CONTAINER_SELECTOR = [
+  ".stat-card",
+  ".overview-card",
+  ".task-card",
+  ".student-panel",
+  ".summary-panel",
+  ".business-card",
+].join(", ");
+
+const CONTAINER_FIRST_SELECTOR = [
+  ".stat-card",
+  ".overview-card",
+  ".task-card",
+  ".student-panel",
+  ".summary-panel",
+].join(", ");
+
 const SELECTABLE_SELECTOR = [
   "button",
   "input",
@@ -118,6 +138,7 @@ const SELECTABLE_SELECTOR = [
   ".table-toolbar",
   "article",
   "section",
+  COMPONENT_CONTAINER_SELECTOR,
 ].join(", ");
 
 const PRECISE_SELECTOR = [
@@ -191,6 +212,21 @@ export const getPickElementAtPoint = (clientX: number, clientY: number) => {
   }
 
   const unique = Array.from(new Set(candidates));
+  const viewportArea = window.innerWidth * window.innerHeight;
+  const container = unique
+    .filter((candidate) => candidate.matches(CONTAINER_FIRST_SELECTOR))
+    .filter((candidate) => {
+      const rect = candidate.getBoundingClientRect();
+      const area = rect.width * rect.height;
+      return rect.width >= 32 && rect.height >= 32 && area < viewportArea * 0.55;
+    })
+    .sort((a, b) => {
+      const rectA = a.getBoundingClientRect();
+      const rectB = b.getBoundingClientRect();
+      return rectA.width * rectA.height - rectB.width * rectB.height;
+    })[0];
+  if (container) return container;
+
   const precise = unique
     .filter((candidate) => candidate.matches(PRECISE_SELECTOR))
     .sort((a, b) => {

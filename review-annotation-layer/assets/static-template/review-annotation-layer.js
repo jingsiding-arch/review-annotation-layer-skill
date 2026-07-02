@@ -26,6 +26,21 @@
       "article",
       "section"
     ],
+    componentContainerSelectors: [
+      ".stat-card",
+      ".overview-card",
+      ".task-card",
+      ".student-panel",
+      ".summary-panel",
+      ".business-card"
+    ],
+    containerFirstSelectors: [
+      ".stat-card",
+      ".overview-card",
+      ".task-card",
+      ".student-panel",
+      ".summary-panel"
+    ],
     preciseSelectors: [
       "button",
       "input",
@@ -62,7 +77,8 @@
   function setupReviewAnnotationLayer(userOptions) {
     const options = { ...defaultOptions, ...(userOptions || {}) };
     const body = document.body;
-    const selectors = options.selectableSelectors.join(",");
+    const selectors = [...options.selectableSelectors, ...options.componentContainerSelectors].join(",");
+    const containerFirstSelectors = options.containerFirstSelectors.join(",");
     const preciseSelectors = options.preciseSelectors.join(",");
     const gridSelectors = options.gridChildSelectors.join(",");
 
@@ -274,6 +290,16 @@
       }
 
       const unique = Array.from(new Map(candidates.map((item) => [item.el, item])).values());
+      const viewportArea = window.innerWidth * window.innerHeight;
+      const container = unique
+        .filter((item) => item.el.matches(containerFirstSelectors))
+        .filter((item) => {
+          const rect = item.el.getBoundingClientRect();
+          return rect.width >= 32 && rect.height >= 32 && item.area < viewportArea * 0.55;
+        })
+        .sort((a, b) => a.area - b.area)[0];
+      if (container) return container.el;
+
       const precise = unique.filter((item) => item.precise).sort((a, b) => a.area - b.area)[0];
       return precise?.el || unique.sort((a, b) => a.area - b.area)[0]?.el || null;
     }
